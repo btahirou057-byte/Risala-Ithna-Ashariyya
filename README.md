@@ -35,3 +35,13 @@ Texte d'al-Hurr al-'Âmilî (mort en 1104 H / 1693), avec التشكيل et un �
 
 > ملاحظة: هذا المستودع ينقل نصّ المؤلّف ويشرح ألفاظه. الآراء الواردة فيه آراء المؤلّف.
 > *Ce dépôt reproduit et explique le texte de l'auteur ; les opinions sont celles de l'auteur.*
+
+---
+
+## 📱 التطبيق / Application Android
+
+L'application de lecture se trouve dans `www/` (Capacitor). À chaque modification, GitHub Actions construit l'APK automatiquement.
+
+**Télécharger l'APK :** onglet **Releases** → **Application Android (dernière version)** → `Risala-Ithna-Ashariyya.apk`.
+
+Fonctions : liste des chapitres, texte vocalisé de droite à gauche, sharh et sens en français, recherche (sans tenir compte du tashkîl), taille du texte, mode nuit, reprise de la lecture, fonctionne sans internet.

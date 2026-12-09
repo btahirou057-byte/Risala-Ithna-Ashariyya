@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>الرسالة الاثنا عشرية</title>
+<style>
+:root{--bg:#fbf7ef;--card:#fff;--ink:#2b2117;--muted:#7a6a55;--accent:#8a5a1f;--line:#e6dccb;--quote:#f5ecdc;--fs:21px}
+body.night{--bg:#14110d;--card:#1e1a14;--ink:#ece3d3;--muted:#a99a83;--accent:#d6a35c;--line:#3a3227;--quote:#2a2219}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Naskh Arabic","Amiri","Traditional Arabic",serif}
+header{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;display:flex;align-items:center;gap:6px;padding:10px 10px;padding-top:calc(10px + env(safe-area-inset-top))}
+header h1{flex:1;font-size:18px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;min-width:40px;height:40px;font-size:18px}
+#search{display:none;padding:8px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+#search input{width:100%;font-size:18px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+main{padding:10px 12px 80px}
+.cover{text-align:center;padding:18px 6px}
+.cover h2{font-size:28px;margin:6px 0;color:var(--accent)}
+.cover p{color:var(--muted);margin:4px 0}
+.item{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;color:var(--ink);text-decoration:none}
+.item b{display:block;font-size:19px;line-height:1.7}
+.item small{display:block;direction:ltr;text-align:left;color:var(--muted);font-family:sans-serif;font-size:13px;margin-top:3px}
+.item.last{border-color:var(--accent)}
+#reader{font-size:var(--fs);line-height:2}
+#reader h2{font-size:1.15em;color:var(--accent);border-bottom:1px solid var(--line);padding-bottom:4px;margin-top:28px}
+#reader h3{font-size:.95em;color:var(--muted);margin:18px 0 6px}
+#reader blockquote{margin:10px 0;padding:10px 14px;background:var(--quote);border-right:4px solid var(--accent);border-radius:8px}
+#reader blockquote p{margin:6px 0}
+#reader p{margin:8px 0}
+#reader table{width:100%;border-collapse:collapse;font-size:.72em;line-height:1.6;margin:8px 0;display:block;overflow-x:auto}
+#reader th,#reader td{border:1px solid var(--line);padding:5px 7px;vertical-align:top}
+#reader th{background:var(--quote)}
+#reader td:last-child,#reader th:last-child{direction:ltr;text-align:left;font-family:sans-serif}
+#reader hr{border:0;border-top:1px dashed var(--line);margin:22px 0}
+#reader ul,#reader ol{padding-right:22px}
+/* paragraphes en français : alignés à gauche */
+#reader p.fr,#reader li.fr{direction:ltr;text-align:left;font-family:sans-serif;font-size:.72em;line-height:1.7}
+.ctitle{font-size:1.25em;color:var(--accent);margin:6px 0 2px;line-height:1.7}
+.csub{direction:ltr;text-align:left;color:var(--muted);font-family:sans-serif;font-size:14px;margin-bottom:10px}
+.nav{display:flex;gap:10px;margin-top:26px}
+.nav button{flex:1;padding:12px;font-size:16px;border-radius:10px;border:1px solid var(--accent);background:var(--card);color:var(--accent)}
+.hit{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;font-size:18px;line-height:1.8}
+.hit small{color:var(--accent);display:block;font-size:14px}
+mark{background:#f3d27a;color:#000}
+#tools{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));gap:8px;justify-content:center;z-index:6}
+#tools button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 14px;font-size:16px}
+</style>
+</head>
+<body>
+<header>
+  <button id="bBack" style="display:none" aria-label="Retour">→</button>
+  <h1 id="hTitle">الرسالة الاثنا عشرية</h1>
+  <button id="bSearch" aria-label="Recherche">🔍</button>
+  <button id="bTools" aria-label="Réglages">Aa</button>
+</header>
+<div id="search"><input id="q" type="search" placeholder="ابحث في الكتاب… / Rechercher…"></div>
+<main id="main"></main>
+<div id="tools">
+  <button id="fMinus">أ−</button>
+  <button id="fPlus">أ+</button>
+  <button id="bNight">🌙</button>
+</div>
+<script src="data.js"></script>
+<script>
+const B=window.BOOK, main=document.getElementById('main'), hT=document.getElementById('hTitle'), bBack=document.getElementById('bBack');
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let fs=store.get('fs',21), night=store.get('night',false), cur=-1;
+function applyPrefs(){document.documentElement.style.setProperty('--fs',fs+'px');document.body.classList.toggle('night',night)}
+applyPrefs();
+const strip=s=>s.replace(/[ً-ٰٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();
+const isFr=t=>{const a=(t.match(/[؀-ۿ]/g)||[]).length,l=(t.match(/[A-Za-zÀ-ÿ]/g)||[]).length;return l>a};
+
+function home(){
+  cur=-1;bBack.style.display='none';hT.textContent='الرسالة الاثنا عشرية';
+  const last=store.get('last',null);
+  let h='<div class="cover"><h2>الرسالة الاثنا عشرية<br>في الرد على الصوفية</h2><p>للشيخ الحرّ العامليّ (ت ١١٠٤ هـ)</p><p style="direction:ltr;font-family:sans-serif;font-size:14px">Texte vocalisé avec explication en arabe et en français</p></div>';
+  if(last!==null&&B[last]) h+='<a class="item last" href="#" data-i="'+last+'"><b>▶ متابعة القراءة</b><small>Reprendre : '+B[last].t.replace(/<[^>]+>/g,'')+'</small></a>';
+  B.forEach((c,i)=>{h+='<a class="item" href="#" data-i="'+i+'"><b>'+c.t+'</b><small>'+c.f+'</small></a>'});
+  main.innerHTML=h;window.scrollTo(0,0);
+}
+function open_(i,anchorText){
+  cur=i;const c=B[i];store.set('last',i);
+  bBack.style.display='';hT.textContent=c.t;
+  let h='<div id="reader"><div class="ctitle">'+c.t+'</div><div class="csub">'+c.f+'</div>'+c.h+'<div class="nav">';
+  if(i<B.length-1)h+='<button data-go="'+(i+1)+'">التالي ←</button>';
+  if(i>0)h+='<button data-go="'+(i-1)+'">→ السابق</button>';
+  h+='</div></div>';
+  main.innerHTML=h;
+  main.querySelectorAll('#reader p,#reader li').forEach(p=>{if(!p.closest('blockquote')&&isFr(p.textContent))p.classList.add('fr')});
+  main.querySelectorAll('#reader blockquote p').forEach(p=>{if(isFr(p.textContent))p.classList.add('fr')});
+  window.scrollTo(0,0);
+  const sy=store.get('pos'+i,0);
+  if(anchorText){highlight(anchorText)}else if(sy)setTimeout(()=>window.scrollTo(0,sy),30);
+}
+function highlight(q){
+  const nq=strip(q),walker=document.createTreeWalker(document.getElementById('reader'),NodeFilter.SHOW_TEXT);
+  let n;while(n=walker.nextNode()){if(strip(n.nodeValue).includes(nq)){const el=n.parentElement;el.style.background='#f3d27a';el.style.color='#000';el.scrollIntoView({block:'center'});return}}
+}
+function search(q){
+  const nq=strip(q.trim());if(nq.length<2){cur===-1?home():0;return}
+  cur=-1;bBack.style.display='';hT.textContent='البحث';
+  let h='',n=0;const tmp=document.createElement('div');
+  B.forEach((c,i)=>{
+    tmp.innerHTML=c.h;
+    tmp.querySelectorAll('p,td,li').forEach(p=>{
+      if(n>=80)return;const t=p.textContent;if(strip(t).includes(nq)){n++;
+        const s=t.length>220?t.slice(0,220)+'…':t;
+        h+='<a class="item hit" href="#" data-i="'+i+'" data-q="'+encodeURIComponent(q)+'"><small>'+c.t+'</small>'+s.replace(/</g,'&lt;')+'</a>'}
+    })
+  });
+  main.innerHTML=(n?'<p style="color:var(--muted)">'+n+(n>=80?'+':'')+' نتيجة</p>'+h:'<p style="text-align:center;color:var(--muted)">لا توجد نتائج — Aucun résultat</p>');
+  window.scrollTo(0,0);
+}
+main.addEventListener('click',e=>{
+  const a=e.target.closest('[data-i]');if(a){e.preventDefault();const q=a.dataset.q?decodeURIComponent(a.dataset.q):null;document.getElementById('search').style.display='none';open_(+a.dataset.i,q);return}
+  const g=e.target.closest('[data-go]');if(g){open_(+g.dataset.go)}
+});
+let st;window.addEventListener('scroll',()=>{if(cur<0)return;clearTimeout(st);st=setTimeout(()=>store.set('pos'+cur,window.scrollY),300)});
+bBack.onclick=()=>{document.getElementById('search').style.display='none';home()};
+document.getElementById('bSearch').onclick=()=>{const s=document.getElementById('search');s.style.display=s.style.display==='block'?'none':'block';if(s.style.display==='block')document.getElementById('q').focus()};
+let qt;document.getElementById('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>search(e.target.value),350)});
+document.getElementById('bTools').onclick=()=>{const t=document.getElementById('tools');t.style.display=t.style.display==='flex'?'none':'flex'};
+document.getElementById('fPlus').onclick=()=>{fs=Math.min(fs+2,36);store.set('fs',fs);applyPrefs()};
+document.getElementById('fMinus').onclick=()=>{fs=Math.max(fs-2,15);store.set('fs',fs);applyPrefs()};
+document.getElementById('bNight').onclick=()=>{night=!night;store.set('night',night);applyPrefs()};
+try{const App=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+if(App)App.addListener('backButton',()=>{const s=document.getElementById('search'),t=document.getElementById('tools');
+if(t.style.display==='flex'){t.style.display='none'}else if(cur>=0||hT.textContent==='البحث'){s.style.display='none';home()}else App.exitApp()})}catch(e){}
+home();
+</script>
+</body>
+</html>
