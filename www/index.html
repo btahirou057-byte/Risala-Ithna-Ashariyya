@@ -26,6 +26,8 @@
   .boutons { display: flex; gap: 10px; }
   button { flex: 1; min-height: 68px; border: 0; border-radius: 14px; font: bold 1.05em system-ui, sans-serif; color: #fff; }
   button:disabled { opacity: .35; }
+  .boutons button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+  .boutons svg { width: 26px; height: 26px; fill: currentColor; }
   #lire { background: #1d7a3e; }
   #pause { background: #a86500; }
   #arreter { background: #b3261e; }
@@ -52,9 +54,9 @@
     <output id="valeur">×1,0</output>
   </div>
   <div class="boutons">
-    <button id="lire">▶ Lire</button>
-    <button id="pause" disabled>⏸ Pause</button>
-    <button id="arreter" disabled>⏹ Arrêter</button>
+    <button id="lire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span>Lire</span></button>
+    <button id="pause" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg><span>Pause</span></button>
+    <button id="arreter" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg><span>Arrêter</span></button>
   </div>
 </footer>
 <script src="histoire.js"></script>

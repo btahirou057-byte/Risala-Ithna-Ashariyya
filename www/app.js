@@ -53,7 +53,7 @@
 
   function boutons() {
     $('lire').disabled = etat === 'lecture';
-    $('lire').textContent = etat === 'pause' ? '▶ Reprendre' : '▶ Lire';
+    $('lire').querySelector('span').textContent = etat === 'pause' ? 'Reprendre' : 'Lire';
     $('pause').disabled = etat !== 'lecture';
     $('arreter').disabled = etat === 'arret';
   }
