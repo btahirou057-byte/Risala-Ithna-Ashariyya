@@ -9,11 +9,13 @@
   let ligne = 0;
   let morceau = 0;
   let tour = 0;         // change à chaque pause ou arrêt : les anciennes lectures sont ignorées
+  let voixTel = [];     // voix installées sur le téléphone ; « indice » est ce qu'attend le module
 
   $('histoire').value = lire('histoire') || '';
   $('vitesse').value = lire('vitesse') || '1';
   appliquerLangue();
   afficherVitesse();
+  chargerVoix();
 
   function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
   function garder(cle, valeur) { try { localStorage.setItem(cle, valeur); } catch (e) { /* stockage indisponible */ } }
@@ -31,14 +33,80 @@
     $('histoire').placeholder = T.modele;
   }
 
+  // La synthèse met parfois quelques secondes à démarrer : on réessaie.
+  async function chargerVoix(essai = 0) {
+    if (!tts) return;
+    try {
+      const { voices } = await tts.getSupportedVoices();
+      voixTel = voices.map((v, indice) => ({ ...v, indice }));
+    } catch (e) { voixTel = []; }
+    if (!voixTel.length && essai < 5) setTimeout(() => chargerVoix(essai + 1), 1000);
+    afficherVoix();
+  }
+
+  const codeLangue = () => T.voix.slice(0, 2);
+
+  // Les voix de la langue choisie, celles qui marchent sans internet d'abord.
+  function voixDeLaLangue() {
+    return voixTel
+      .filter((v) => v.lang.toLowerCase().startsWith(codeLangue()))
+      .sort((a, b) => Number(b.localService) - Number(a.localService));
+  }
+
+  // La voix choisie pour un personnage, sinon une voix différente par personnage.
+  function voixDe(role) {
+    const dispo = voixDeLaLangue();
+    if (!dispo.length) return undefined;
+    const choisie = lire(`voix-${codeLangue()}-${role}`);
+    return dispo.find((v) => v.voiceURI === choisie) || dispo[Object.keys(VOIX).indexOf(role) % dispo.length];
+  }
+
+  function afficherVoix() {
+    const dispo = voixDeLaLangue();
+    $('compte').textContent = T.trouvees + dispo.length;
+    $('liste').textContent = '';
+    for (const role of Object.keys(VOIX)) {
+      const rang = document.createElement('div');
+      rang.className = 'role';
+      const nom = document.createElement('label');
+      nom.textContent = T.noms[role];
+      const choix = document.createElement('select');
+      dispo.forEach((v, i) => choix.add(new Option(T.voixNo + (i + 1) + (v.localService ? '' : T.internet), v.voiceURI)));
+      if (dispo.length) choix.value = voixDe(role).voiceURI;
+      choix.onchange = () => { garder(`voix-${codeLangue()}-${role}`, choix.value); essayer(role); };
+      const ecoute = document.createElement('button');
+      ecoute.textContent = '▶\uFE0E';
+      ecoute.setAttribute('aria-label', T.lire + ' ' + T.noms[role]);
+      ecoute.onclick = () => essayer(role);
+      rang.append(nom, choix, ecoute);
+      $('liste').append(rang);
+    }
+  }
+
+  // Fait entendre la phrase d'exemple du personnage.
+  async function essayer(role) {
+    arreter();
+    await taire();
+    dire('');
+    const exemple = analyser(T.modele).find((l) => l.nom === role);
+    const monTour = tour;
+    try { await parler(exemple.texte, role); } catch (e) { if (monTour === tour) dire(T.echec); }
+  }
+
   function dire(message) {
     $('message').textContent = message || '';
     $('message').hidden = !message;
   }
 
-  function parler(texte, voix) {
+  function parler(texte, role) {
+    const voix = VOIX[role];
     const rate = voix.vitesse * Number($('vitesse').value);
-    if (tts) return tts.speak({ text: texte, lang: T.voix, rate, pitch: voix.hauteur, volume: 1.0 });
+    if (tts) {
+      const demande = { text: texte, lang: T.voix, rate, pitch: voix.hauteur, volume: 1.0 };
+      const voixChoisie = voixDe(role);
+      if (voixChoisie) demande.voice = voixChoisie.indice;
+      return tts.speak(demande);
+    }
     // Hors Android (essai dans un navigateur)
     return new Promise((resolve, reject) => {
       const u = new SpeechSynthesisUtterance(texte);
@@ -106,7 +174,7 @@
       const parties = morceaux(lignes[ligne].texte);
       while (morceau < parties.length) {
         try {
-          await parler(parties[morceau], VOIX[lignes[ligne].nom]);
+          await parler(parties[morceau], lignes[ligne].nom);
         } catch (e) {
           if (monTour !== tour) return;
           etat = 'pause';
@@ -148,12 +216,18 @@
   };
 
   $('arreter').onclick = arreter;
+  $('regler').onclick = () => {
+    $('voix').hidden = !$('voix').hidden;
+    if (!$('voix').hidden) chargerVoix();
+  };
+  $('installer').onclick = () => { if (tts) tts.openInstall(); };
   $('langue').onchange = () => {
     arreter();
     T = window.Langues[$('langue').value];
     garder('langue', $('langue').value);
     dire('');
     appliquerLangue();
+    afficherVoix();
     boutons();
   };
   $('exemple').onclick = () => {

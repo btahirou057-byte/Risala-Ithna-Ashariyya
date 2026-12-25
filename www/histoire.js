@@ -2,9 +2,9 @@
 (function (racine) {
   const VOIX = {
     Narrateur: { hauteur: 1.0, vitesse: 1.0 },
-    Vieux:     { hauteur: 0.6, vitesse: 0.8 },
-    Femme:     { hauteur: 1.35, vitesse: 1.0 },
-    Enfant:    { hauteur: 1.8, vitesse: 1.15 },
+    Vieux:     { hauteur: 0.5, vitesse: 0.75 },
+    Femme:     { hauteur: 1.4, vitesse: 1.05 },
+    Enfant:    { hauteur: 2.0, vitesse: 1.2 },
   };
 
   // Noms acceptés au début d'une ligne, dans les trois langues.

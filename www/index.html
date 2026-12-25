@@ -31,6 +31,11 @@
   #lire { background: #1d7a3e; }
   #pause { background: #a86500; }
   #arreter { background: #b3261e; }
+  #regler, #installer { display: block; width: 100%; min-height: 56px; margin-bottom: 10px; background: #5b3f8c; }
+  .role { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .role label { width: 6.5em; font-weight: bold; }
+  .role select { flex: 1; min-width: 0; min-height: 56px; font: inherit; border-radius: 12px; }
+  .role button { flex: none; width: 64px; min-height: 56px; background: #1d7a3e; }
   #langue { width: 100%; min-height: 56px; margin-bottom: 10px; font: inherit; padding: 0 12px; border: 2px solid #bbb; border-radius: 12px; background: #fff; }
   #exemple { display: block; width: 100%; min-height: 60px; margin-bottom: 10px; background: #1f5f99; }
   #modifier { flex: none; width: 100%; min-height: 56px; background: #444; margin-bottom: 10px; }
@@ -48,6 +53,12 @@
     </select>
     <h1 data-texte="titre">Collez votre histoire</h1>
     <button id="exemple" data-texte="exemple">Essayer un exemple</button>
+    <button id="regler" data-texte="reglerVoix">Choisir les voix</button>
+    <div id="voix" hidden>
+      <p class="aide" id="compte"></p>
+      <div id="liste"></div>
+      <button id="installer" data-texte="installer">Installer des voix</button>
+    </div>
     <textarea id="histoire" dir="auto" placeholder="Narrateur : Il était une fois un vieux pêcheur.&#10;Vieux : La mer est calme ce matin.&#10;Femme : Sois prudent !&#10;Enfant : Je peux venir ?"></textarea>
     <p class="aide" data-texte="aide">Une ligne par réplique, commençant par le nom suivi de deux-points : Narrateur, Vieux, Femme ou Enfant.</p>
   </section>
