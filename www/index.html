@@ -44,6 +44,10 @@ main{padding:10px 12px 110px}
 .hit small{color:var(--accent);display:block;font-size:14px}
 mark{background:#f3d27a;color:#000}
 #reader{direction:rtl}
+#tBox{width:100%;height:34vh;font-size:18px;line-height:1.7;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);margin-bottom:8px}
+#now{font-size:28px;line-height:1.7;text-align:center;margin:14px 0;color:var(--accent)}
+#stage{display:none;flex-direction:column;position:fixed;inset:0;z-index:20;background:#14110d;color:#fff;padding:28px;overflow:auto;user-select:none;touch-action:manipulation}
+#stageText{font-size:34px;line-height:1.8;text-align:center;margin:auto}
 .speaking{outline:3px solid var(--accent);border-radius:6px}
 #player{display:none;position:fixed;bottom:0;left:0;right:0;z-index:7;background:var(--card);border-top:1px solid var(--line);padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom));gap:6px;justify-content:center;align-items:center;direction:ltr}
 #player button,#player select,.ctl,select.ctl{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:16px}
@@ -52,8 +56,6 @@ mark{background:#f3d27a;color:#000}
 .field select,.field input[type=range]{display:block;width:100%;margin-top:6px}
 .note{color:var(--muted);font-family:sans-serif;font-size:13px;line-height:1.6}
 .row{display:flex;gap:8px;flex-wrap:wrap}
-.news h3{margin:0 0 6px;font-size:18px;line-height:1.6}
-.news p{margin:6px 0;line-height:1.7}
 #tools{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));gap:8px;justify-content:center;z-index:6}
 #tools button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 14px;font-size:16px}
 </style>
@@ -81,6 +83,7 @@ mark{background:#f3d27a;color:#000}
   <button id="pStop" aria-label="⏹">⏹</button>
   <select id="pVoice"></select>
 </div>
+<div id="stage"><div id="stageText"></div></div>
 <script src="data.js"></script>
 <script src="i18n.js"></script>
 <script src="voix.js"></script>
@@ -114,7 +117,7 @@ function home(){
   const last=store.get('last',null);
   let h='<div class="cover"><h2>الرسالة الاثنا عشرية<br>في الرد على الصوفية</h2><p>للشيخ الحرّ العامليّ (ت ١١٠٤ هـ)</p><p style="direction:ltr;font-family:sans-serif;font-size:14px">Texte vocalisé avec explication en arabe et en français</p></div>';
   if(last!==null&&B[last]) h+='<a class="item last" href="#" data-i="'+last+'"><b>▶ '+L('resume')+'</b><small>'+B[last].t.replace(/<[^>]+>/g,'')+'</small></a>';
-  h+='<div class="row">'+[['news','📰'],['docs','🎬'],['settings','⚙']].map(([v,ic])=>'<a class="item" style="flex:1;text-align:center" href="#" data-view="'+v+'"><b>'+ic+'</b>'+L(v)+'</a>').join('')+'</div>';
+  h+='<div class="row">'+[['text','📰'],['docs','🎬'],['settings','⚙']].map(([v,ic])=>'<a class="item" style="flex:1;text-align:center" href="#" data-view="'+v+'"><b>'+ic+'</b>'+L(v==='text'?'mytext':v)+'</a>').join('')+'</div>';
   B.forEach((c,i)=>{h+='<a class="item" href="#" data-i="'+i+'"><b dir="rtl">'+c.t+'</b><small>'+c.f+'</small></a>'});
   main.innerHTML=h;window.scrollTo(0,0);
 }
@@ -169,23 +172,8 @@ function settings(){
    +'<label class="field"><input type="checkbox" id="sTables"'+(store.get('tables',false)?' checked':'')+'> '+L('tables')+'</label>';
   main.innerHTML=h;window.scrollTo(0,0);
 }
-let newsItems=[],newsReq=0;
-async function news(index){
-  cur=-1;screen_('news',L('news'));
-  const list=MEDIAS.sources[lang],i=Math.min(index??store.get('src_'+lang,0),list.length-1),[,url]=list[i];
-  store.set('src_'+lang,i);
-  const top='<div class="row"><select class="ctl" id="sSource" style="flex:1" aria-label="'+L('source')+'">'+list.map((s,k)=>'<option value="'+k+'"'+(k===i?' selected':'')+'>'+esc(s[0])+'</option>').join('')+'</select><button class="ctl" data-do="refresh">⟳ '+L('refresh')+'</button></div>';
-  main.innerHTML=top+'<p class="note">'+L('loading')+'</p>';window.scrollTo(0,0);
-  const me=++newsReq;let items,warn='';
-  try{items=await MEDIAS.fetch(url);store.set('news_'+url,items)}
-  catch(e){items=store.get('news_'+url,[]);warn=items.length?L('cached'):L('offline')}
-  if(me!==newsReq||view!=='news')return;
-  newsItems=items;$('bListen').style.display=items.length?'':'none';
-  main.innerHTML=top+(warn?'<p class="note">'+warn+'</p>':'')+items.map((x,k)=>{
-    const d=new Date(x.date);
-    return '<article class="item news" dir="auto" data-n="'+k+'"><h3>'+esc(x.title)+'</h3>'+(isNaN(d)?'':'<div class="note">'+esc(d.toLocaleString(lang))+'</div>')+(x.text?'<p>'+esc(x.text)+'</p>':'')
-      +'<div class="row"><button class="ctl" data-say="'+k+'">🔊 '+L('listen')+'</button>'+(x.link?'<a class="ctl" href="'+esc(x.link)+'" target="_blank" rel="noopener">'+L('full')+'</a>':'')+'</div></article>';
-  }).join('');
+function text(){
+  cur=-1;screen_('text',L('mytext'));TEXTE.render(main,L);
 }
 function docs(){
   cur=-1;screen_('docs',L('docs'));
@@ -193,7 +181,7 @@ function docs(){
   window.scrollTo(0,0);
 }
 // Construit la liste des passages à lire
-const langOf=t=>isFr(t)?(view!=='reader'&&lang==='en'?'en':'fr'):'ar';
+const langOf=t=>isFr(t)?'fr':'ar';
 function segments(els,only){
   const out=[];
   els.forEach(el=>{
@@ -205,10 +193,8 @@ function segments(els,only){
   });
   return out;
 }
-const newsSegments=from=>segments([...main.querySelectorAll('article.news')].slice(from).flatMap(a=>[...a.querySelectorAll('h3,p')]));
 function listen(){
   $('tools').style.display='none';
-  if(view==='news'){VOIX.start(newsSegments(0));return}
   const sel='h2,h3,p,li'+(store.get('tables',false)?',td':'');
   const els=[...main.querySelectorAll('#reader :is('+sel+')')].filter(e=>!e.querySelector('p,li'));
   const items=segments(els,store.get('read','both'));
@@ -218,9 +204,10 @@ function listen(){
 let marked_=null;
 VOIX.onchange=(state,item)=>{
   if(marked_){marked_.classList.remove('speaking');marked_=null}
-  $('player').style.display=state==='play'||state==='pause'?'flex':'none';
+  $('player').style.display=view!=='text'&&(state==='play'||state==='pause')?'flex':'none';
   $('pToggle').textContent=state==='pause'?'▶':'⏸';
   if(state==='error'){alert(L('noVoice'));return}
+  if(item&&item.mine)TEXTE.show(item.text);
   if(item&&item.el&&item.el.isConnected){marked_=item.el;marked_.classList.add('speaking');marked_.scrollIntoView({block:'center'})}
 };
 $('bListen').onclick=listen;
@@ -236,18 +223,15 @@ main.addEventListener('change',e=>{
   else if(t.id==='sPreset'){store.set('preset',t.value);$('pVoice').value=t.value;settings()}
   else if(t.id==='sRead')store.set('read',t.value);
   else if(t.id==='sTables')store.set('tables',t.checked);
-  else if(t.id==='sSource')news(+t.value);
   else if(t.dataset.voice)VOIX.setPref(VOIX.current(),'voice_'+t.dataset.voice,t.value);
   else if(t.dataset.num)VOIX.setPref(VOIX.current(),t.dataset.num,+t.value);
 });
 main.addEventListener('click',e=>{
-  const v=e.target.closest('[data-view]');if(v){e.preventDefault();({news,docs,settings})[v.dataset.view]();return}
-  const s=e.target.closest('[data-say]');if(s){VOIX.start(segments([...s.closest('article').querySelectorAll('h3,p')]));return}
+  const v=e.target.closest('[data-view]');if(v){e.preventDefault();({text,docs,settings})[v.dataset.view]();return}
   const d=e.target.closest('[data-do]');if(!d)return;
   if(d.dataset.do==='test')VOIX.start([{text:{ar:'السلام عليكم ورحمة الله، هذا هو صوتي.',fr:'Bonjour, voici ma voix.',en:'Hello, this is my voice.'}[lang],lang}]);
   else if(d.dataset.do==='reset'){VOIX.resetPref(VOIX.current());settings()}
   else if(d.dataset.do==='install')VOIX.install();
-  else if(d.dataset.do==='refresh')news();
 });
 main.addEventListener('click',e=>{
   const a=e.target.closest('[data-i]');if(a){e.preventDefault();const q=a.dataset.q?decodeURIComponent(a.dataset.q):null;document.getElementById('search').style.display='none';open_(+a.dataset.i,q);return}
@@ -263,8 +247,9 @@ document.getElementById('fMinus').onclick=()=>{fs=Math.max(fs-2,15);store.set('f
 document.getElementById('bNight').onclick=()=>{night=!night;store.set('night',night);applyPrefs()};
 try{const App=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
 if(App)App.addListener('backButton',()=>{const s=document.getElementById('search'),t=document.getElementById('tools');
-if(t.style.display==='flex'){t.style.display='none'}else if(view!=='home'){s.style.display='none';home()}else App.exitApp()})}catch(e){}
+if($('stage').style.display==='flex'){TEXTE.leave()}else if(t.style.display==='flex'){t.style.display='none'}else if(view!=='home'){s.style.display='none';home()}else App.exitApp()})}catch(e){}
 applyLang();home();VOIX.loadVoices().then(v=>{if(view==='settings')settings()});
 </script>
+<script src="texte.js"></script>
 </body>
 </html>

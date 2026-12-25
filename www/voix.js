@@ -1,6 +1,6 @@
 // Lecture à voix haute : moteur natif sur Android, speechSynthesis dans un navigateur
 window.VOIX=(function(){
-  const PRESETS={man:{pitch:0.85,rate:1},woman:{pitch:1.15,rate:1},oldman:{pitch:0.65,rate:0.8},oldwoman:{pitch:0.95,rate:0.78},boy:{pitch:1.45,rate:1.05},girl:{pitch:1.75,rate:1.05}};
+  const PRESETS={anchor:{pitch:0.95,rate:1},man:{pitch:0.85,rate:1},woman:{pitch:1.15,rate:1},oldman:{pitch:0.65,rate:0.8},oldwoman:{pitch:0.95,rate:0.78},boy:{pitch:1.45,rate:1.05},girl:{pitch:1.75,rate:1.05}};
   const native=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TextToSpeech;
   const web=window.speechSynthesis;
   let voices=[],queue=[],pos=0,state='stop',run=0,onChange=()=>{};
@@ -17,8 +17,10 @@ window.VOIX=(function(){
   function resetPref(id){const all=store.get('voices',{});delete all[id];store.set('voices',all)}
   const current=()=>store.get('preset','man');
 
-  function say(text,lang){
-    const p=prefs(current()),uri=p['voice_'+lang],found=uri&&voicesFor(lang).find(x=>x.v.voiceURI===uri);
+  function say(item){
+    const {text,lang}=item,p=prefs(item.voice||current());
+    if(item.mine)p.rate*=store.get('textRate',1); // réglage de l’écran « Mon texte »
+    const uri=p['voice_'+lang],found=uri&&voicesFor(lang).find(x=>x.v.voiceURI===uri);
     const tag={ar:'ar-SA',fr:'fr-FR',en:'en-US'}[lang];
     if(native){
       const o={text,lang:found?found.v.lang:tag,pitch:p.pitch,rate:p.rate,volume:1,category:'playback'};
@@ -51,7 +53,7 @@ window.VOIX=(function(){
     await halt();
     while(me===run&&state==='play'&&pos<queue.length){
       const item=queue[pos];onChange(state,item);
-      try{await say(item.text,item.lang)}
+      try{await say(item)}
       catch(e){if(me===run){state='stop';onChange('error',item)}return}
       if(me===run&&state==='play')pos++;
     }
