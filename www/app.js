@@ -134,6 +134,13 @@
   };
 
   $('arreter').onclick = arreter;
+  $('exemple').onclick = () => {
+    const zone = $('histoire');
+    // Ne jamais effacer une histoire sans demander.
+    if (zone.value.trim() && !confirm('Remplacer votre histoire par l’exemple ?')) return;
+    zone.value = zone.placeholder;
+    zone.oninput();
+  };
   $('modifier').onclick = () => { arreter(); dire(''); montrerLecture(false); };
   $('histoire').oninput = () => { garder('histoire', $('histoire').value); dire(''); };
   $('vitesse').oninput = () => { afficherVitesse(); garder('vitesse', $('vitesse').value); };
