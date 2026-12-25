@@ -1,6 +1,6 @@
 {
-  "appId": "com.tahiroubarry.histoires",
-  "appName": "Lecteur d'histoires",
+  "appId": "com.tahiroubarry.histoires2",
+  "appName": "Histoires 2",
   "webDir": "www",
   "android": { "backgroundColor": "#fbf7ef" }
 }
