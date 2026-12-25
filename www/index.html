@@ -14,7 +14,7 @@ header h1{flex:1;font-size:18px;margin:0;white-space:nowrap;overflow:hidden;text
 header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;min-width:40px;height:40px;font-size:18px}
 #search{display:none;padding:8px 10px;background:var(--card);border-bottom:1px solid var(--line)}
 #search input{width:100%;font-size:18px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
-main{padding:10px 12px 110px}
+main{padding:10px 12px 80px}
 .cover{text-align:center;padding:18px 6px}
 .cover h2{font-size:28px;margin:6px 0;color:var(--accent)}
 .cover p{color:var(--muted);margin:4px 0}
@@ -43,19 +43,6 @@ main{padding:10px 12px 110px}
 .hit{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;font-size:18px;line-height:1.8}
 .hit small{color:var(--accent);display:block;font-size:14px}
 mark{background:#f3d27a;color:#000}
-#reader{direction:rtl}
-#tBox{width:100%;height:34vh;font-size:18px;line-height:1.7;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);margin-bottom:8px}
-#now{font-size:28px;line-height:1.7;text-align:center;margin:14px 0;color:var(--accent)}
-#stage{display:none;flex-direction:column;position:fixed;inset:0;z-index:20;background:#14110d;color:#fff;padding:28px;overflow:auto;user-select:none;touch-action:manipulation}
-#stageText{font-size:34px;line-height:1.8;text-align:center;margin:auto}
-.speaking{outline:3px solid var(--accent);border-radius:6px}
-#player{display:none;position:fixed;bottom:0;left:0;right:0;z-index:7;background:var(--card);border-top:1px solid var(--line);padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom));gap:6px;justify-content:center;align-items:center;direction:ltr}
-#player button,#player select,.ctl,select.ctl{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:16px}
-#player button{min-width:46px}
-.field{display:block;margin:14px 0;font-family:sans-serif;font-size:15px}
-.field select,.field input[type=range]{display:block;width:100%;margin-top:6px}
-.note{color:var(--muted);font-family:sans-serif;font-size:13px;line-height:1.6}
-.row{display:flex;gap:8px;flex-wrap:wrap}
 #tools{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));gap:8px;justify-content:center;z-index:6}
 #tools button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 14px;font-size:16px}
 </style>
@@ -64,67 +51,38 @@ mark{background:#f3d27a;color:#000}
 <header>
   <button id="bBack" style="display:none" aria-label="Retour">→</button>
   <h1 id="hTitle">الرسالة الاثنا عشرية</h1>
-  <button id="bListen" style="display:none" aria-label="Écouter">🔊</button>
   <button id="bSearch" aria-label="Recherche">🔍</button>
   <button id="bTools" aria-label="Réglages">Aa</button>
-  <button id="bSettings" aria-label="Paramètres">⚙</button>
 </header>
-<div id="search"><input id="q" type="search"></div>
+<div id="search"><input id="q" type="search" placeholder="ابحث في الكتاب… / Rechercher…"></div>
 <main id="main"></main>
 <div id="tools">
   <button id="fMinus">أ−</button>
   <button id="fPlus">أ+</button>
   <button id="bNight">🌙</button>
 </div>
-<div id="player">
-  <button id="pPrev" aria-label="◀">⏮</button>
-  <button id="pToggle" aria-label="⏯">⏸</button>
-  <button id="pNext" aria-label="▶">⏭</button>
-  <button id="pStop" aria-label="⏹">⏹</button>
-  <select id="pVoice"></select>
-</div>
-<div id="stage"><div id="stageText"></div></div>
 <script src="data.js"></script>
-<script src="i18n.js"></script>
-<script src="voix.js"></script>
-<script src="medias.js"></script>
 <script>
 const B=window.BOOK, main=document.getElementById('main'), hT=document.getElementById('hTitle'), bBack=document.getElementById('bBack');
 const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let fs=store.get('fs',21), night=store.get('night',false), cur=-1, view='home', lang=store.get('lang','fr');
-if(!I18N[lang])lang='fr';
-const L=k=>I18N[lang][k];
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const $=id=>document.getElementById(id);
+let fs=store.get('fs',21), night=store.get('night',false), cur=-1;
 function applyPrefs(){document.documentElement.style.setProperty('--fs',fs+'px');document.body.classList.toggle('night',night)}
 applyPrefs();
-function applyLang(){
-  document.documentElement.lang=lang;document.documentElement.dir=L('dir');$('q').placeholder=L('searchPh');
-  $('pVoice').innerHTML=Object.keys(VOIX.PRESETS).map(k=>'<option value="'+k+'">'+L(k)+'</option>').join('');
-  $('pVoice').value=VOIX.current();
-  $('bListen').setAttribute('aria-label',L('listen'));$('bSettings').setAttribute('aria-label',L('settings'));
-}
-// Change d'écran : arrête la lecture et règle l'en-tête
-function screen_(name,title,listen){
-  VOIX.stop();view=name;hT.textContent=title;bBack.style.display=name==='home'?'none':'';
-  bBack.textContent=L('dir')==='rtl'?'→':'←';$('bListen').style.display=listen?'':'none';
-}
 const strip=s=>s.replace(/[ً-ٰٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();
 const isFr=t=>{const a=(t.match(/[؀-ۿ]/g)||[]).length,l=(t.match(/[A-Za-zÀ-ÿ]/g)||[]).length;return l>a};
 
 function home(){
-  cur=-1;screen_('home','الرسالة الاثنا عشرية');
+  cur=-1;bBack.style.display='none';hT.textContent='الرسالة الاثنا عشرية';
   const last=store.get('last',null);
   let h='<div class="cover"><h2>الرسالة الاثنا عشرية<br>في الرد على الصوفية</h2><p>للشيخ الحرّ العامليّ (ت ١١٠٤ هـ)</p><p style="direction:ltr;font-family:sans-serif;font-size:14px">Texte vocalisé avec explication en arabe et en français</p></div>';
-  if(last!==null&&B[last]) h+='<a class="item last" href="#" data-i="'+last+'"><b>▶ '+L('resume')+'</b><small>'+B[last].t.replace(/<[^>]+>/g,'')+'</small></a>';
-  h+='<div class="row">'+[['text','📰'],['docs','🎬'],['settings','⚙']].map(([v,ic])=>'<a class="item" style="flex:1;text-align:center" href="#" data-view="'+v+'"><b>'+ic+'</b>'+L(v==='text'?'mytext':v)+'</a>').join('')+'</div>';
-  B.forEach((c,i)=>{h+='<a class="item" href="#" data-i="'+i+'"><b dir="rtl">'+c.t+'</b><small>'+c.f+'</small></a>'});
+  if(last!==null&&B[last]) h+='<a class="item last" href="#" data-i="'+last+'"><b>▶ متابعة القراءة</b><small>Reprendre : '+B[last].t.replace(/<[^>]+>/g,'')+'</small></a>';
+  B.forEach((c,i)=>{h+='<a class="item" href="#" data-i="'+i+'"><b>'+c.t+'</b><small>'+c.f+'</small></a>'});
   main.innerHTML=h;window.scrollTo(0,0);
 }
 function open_(i,anchorText){
   cur=i;const c=B[i];store.set('last',i);
-  screen_('reader',c.t,true);
-  let h='<div id="reader" lang="ar"><div class="ctitle">'+c.t+'</div><div class="csub">'+c.f+'</div>'+c.h+'<div class="nav">';
+  bBack.style.display='';hT.textContent=c.t;
+  let h='<div id="reader"><div class="ctitle">'+c.t+'</div><div class="csub">'+c.f+'</div>'+c.h+'<div class="nav">';
   if(i<B.length-1)h+='<button data-go="'+(i+1)+'">التالي ←</button>';
   if(i>0)h+='<button data-go="'+(i-1)+'">→ السابق</button>';
   h+='</div></div>';
@@ -140,105 +98,26 @@ function highlight(q){
   let n;while(n=walker.nextNode()){if(strip(n.nodeValue).includes(nq)){const el=n.parentElement;el.style.background='#f3d27a';el.style.color='#000';el.scrollIntoView({block:'center'});return}}
 }
 function search(q){
-  const nq=strip(q.trim());if(nq.length<2){if(view==='search')home();return}
-  cur=-1;screen_('search',L('search'));
+  const nq=strip(q.trim());if(nq.length<2){cur===-1?home():0;return}
+  cur=-1;bBack.style.display='';hT.textContent='البحث';
   let h='',n=0;const tmp=document.createElement('div');
   B.forEach((c,i)=>{
     tmp.innerHTML=c.h;
     tmp.querySelectorAll('p,td,li').forEach(p=>{
       if(n>=80)return;const t=p.textContent;if(strip(t).includes(nq)){n++;
         const s=t.length>220?t.slice(0,220)+'…':t;
-        h+='<a class="item hit" dir="auto" href="#" data-i="'+i+'" data-q="'+encodeURIComponent(q)+'"><small>'+c.t+'</small>'+s.replace(/</g,'&lt;')+'</a>'}
+        h+='<a class="item hit" href="#" data-i="'+i+'" data-q="'+encodeURIComponent(q)+'"><small>'+c.t+'</small>'+s.replace(/</g,'&lt;')+'</a>'}
     })
   });
-  main.innerHTML=(n?'<p style="color:var(--muted)">'+n+(n>=80?'+':'')+'</p>'+h:'<p style="text-align:center;color:var(--muted)">'+L('none')+'</p>');
+  main.innerHTML=(n?'<p style="color:var(--muted)">'+n+(n>=80?'+':'')+' نتيجة</p>'+h:'<p style="text-align:center;color:var(--muted)">لا توجد نتائج — Aucun résultat</p>');
   window.scrollTo(0,0);
 }
-function settings(){
-  cur=-1;screen_('settings',L('settings'));
-  const id=VOIX.current(),p=VOIX.prefs(id);
-  const opt=(v,label,sel)=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(label)+'</option>';
-  let h='<label class="field">'+L('lang')+'<select class="ctl" id="sLang">'+[['fr','Français'],['ar','العربية'],['en','English']].map(([v,n])=>opt(v,n,lang)).join('')+'</select></label>'
-   +'<label class="field">'+L('voice')+'<select class="ctl" id="sPreset">'+Object.keys(VOIX.PRESETS).map(k=>opt(k,L(k),id)).join('')+'</select></label>';
-  ['ar','fr','en'].forEach(l=>{
-    h+='<label class="field">'+L('installed')+' ('+{ar:'العربية',fr:'Français',en:'English'}[l]+')<select class="ctl" data-voice="'+l+'">'+opt('',L('auto'),p['voice_'+l]||'')
-      +VOIX.voicesFor(l).map(x=>opt(x.v.voiceURI,x.v.name+' — '+x.v.lang,p['voice_'+l])).join('')+'</select></label>';
-  });
-  h+='<label class="field">'+L('pitch')+'<input type="range" data-num="pitch" min="0.5" max="2" step="0.05" value="'+p.pitch+'"></label>'
-   +'<label class="field">'+L('rate')+'<input type="range" data-num="rate" min="0.5" max="1.6" step="0.05" value="'+p.rate+'"></label>'
-   +'<div class="row"><button class="ctl" data-do="test">▶ '+L('test')+'</button><button class="ctl" data-do="reset">'+L('reset')+'</button>'
-   +(VOIX.canInstall?'<button class="ctl" data-do="install">'+L('install')+'</button>':'')+'</div><p class="note">'+L('voiceNote')+'</p>'
-   +'<label class="field">'+L('read')+'<select class="ctl" id="sRead">'+[['both',L('both')],['ar',L('onlyAr')],['fr',L('onlyFr')]].map(([v,n])=>opt(v,n,store.get('read','both'))).join('')+'</select></label>'
-   +'<label class="field"><input type="checkbox" id="sTables"'+(store.get('tables',false)?' checked':'')+'> '+L('tables')+'</label>';
-  main.innerHTML=h;window.scrollTo(0,0);
-}
-function text(){
-  cur=-1;screen_('text',L('mytext'));TEXTE.render(main,L);
-}
-function docs(){
-  cur=-1;screen_('docs',L('docs'));
-  main.innerHTML='<p class="note">'+L('docsNote')+'</p>'+MEDIAS.docs[lang].map(([n,u])=>'<a class="item" href="'+u+'" target="_blank" rel="noopener"><b>🎬 '+n+'</b></a>').join('');
-  window.scrollTo(0,0);
-}
-// Construit la liste des passages à lire
-const langOf=t=>isFr(t)?'fr':'ar';
-function segments(els,only){
-  const out=[];
-  els.forEach(el=>{
-    // un paragraphe peut contenir une ligne arabe et une ligne française
-    el.textContent.split(/\n| \/ /).forEach(line=>{
-      const l=langOf(line);
-      if(!only||only==='both'||l===only)VOIX.split(line).forEach(t=>out.push({el,text:t,lang:l}));
-    });
-  });
-  return out;
-}
-function listen(){
-  $('tools').style.display='none';
-  const sel='h2,h3,p,li'+(store.get('tables',false)?',td':'');
-  const els=[...main.querySelectorAll('#reader :is('+sel+')')].filter(e=>!e.querySelector('p,li'));
-  const items=segments(els,store.get('read','both'));
-  const first=items.findIndex(x=>x.el.getBoundingClientRect().bottom>90); // commence au passage affiché
-  VOIX.start(items.slice(Math.max(first,0)));
-}
-let marked_=null;
-VOIX.onchange=(state,item)=>{
-  if(marked_){marked_.classList.remove('speaking');marked_=null}
-  $('player').style.display=view!=='text'&&(state==='play'||state==='pause')?'flex':'none';
-  $('pToggle').textContent=state==='pause'?'▶':'⏸';
-  if(state==='error'){alert(L('noVoice'));return}
-  if(item&&item.mine)TEXTE.show(item.text);
-  if(item&&item.el&&item.el.isConnected){marked_=item.el;marked_.classList.add('speaking');marked_.scrollIntoView({block:'center'})}
-};
-$('bListen').onclick=listen;
-$('bSettings').onclick=()=>{$('search').style.display='none';$('tools').style.display='none';settings()};
-$('pToggle').onclick=()=>VOIX.toggle();
-$('pStop').onclick=()=>VOIX.stop();
-$('pPrev').onclick=()=>VOIX.skip(-1);
-$('pNext').onclick=()=>VOIX.skip(1);
-$('pVoice').onchange=e=>{store.set('preset',e.target.value);VOIX.restart();if(view==='settings')settings()};
-main.addEventListener('change',e=>{
-  const t=e.target;
-  if(t.id==='sLang'){lang=t.value;store.set('lang',lang);applyLang();settings()}
-  else if(t.id==='sPreset'){store.set('preset',t.value);$('pVoice').value=t.value;settings()}
-  else if(t.id==='sRead')store.set('read',t.value);
-  else if(t.id==='sTables')store.set('tables',t.checked);
-  else if(t.dataset.voice)VOIX.setPref(VOIX.current(),'voice_'+t.dataset.voice,t.value);
-  else if(t.dataset.num)VOIX.setPref(VOIX.current(),t.dataset.num,+t.value);
-});
-main.addEventListener('click',e=>{
-  const v=e.target.closest('[data-view]');if(v){e.preventDefault();({text,docs,settings})[v.dataset.view]();return}
-  const d=e.target.closest('[data-do]');if(!d)return;
-  if(d.dataset.do==='test')VOIX.start([{text:{ar:'السلام عليكم ورحمة الله، هذا هو صوتي.',fr:'Bonjour, voici ma voix.',en:'Hello, this is my voice.'}[lang],lang}]);
-  else if(d.dataset.do==='reset'){VOIX.resetPref(VOIX.current());settings()}
-  else if(d.dataset.do==='install')VOIX.install();
-});
 main.addEventListener('click',e=>{
   const a=e.target.closest('[data-i]');if(a){e.preventDefault();const q=a.dataset.q?decodeURIComponent(a.dataset.q):null;document.getElementById('search').style.display='none';open_(+a.dataset.i,q);return}
   const g=e.target.closest('[data-go]');if(g){open_(+g.dataset.go)}
 });
 let st;window.addEventListener('scroll',()=>{if(cur<0)return;clearTimeout(st);st=setTimeout(()=>store.set('pos'+cur,window.scrollY),300)});
-bBack.onclick=()=>{$('search').style.display='none';home()};
+bBack.onclick=()=>{document.getElementById('search').style.display='none';home()};
 document.getElementById('bSearch').onclick=()=>{const s=document.getElementById('search');s.style.display=s.style.display==='block'?'none':'block';if(s.style.display==='block')document.getElementById('q').focus()};
 let qt;document.getElementById('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>search(e.target.value),350)});
 document.getElementById('bTools').onclick=()=>{const t=document.getElementById('tools');t.style.display=t.style.display==='flex'?'none':'flex'};
@@ -247,9 +126,8 @@ document.getElementById('fMinus').onclick=()=>{fs=Math.max(fs-2,15);store.set('f
 document.getElementById('bNight').onclick=()=>{night=!night;store.set('night',night);applyPrefs()};
 try{const App=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
 if(App)App.addListener('backButton',()=>{const s=document.getElementById('search'),t=document.getElementById('tools');
-if($('stage').style.display==='flex'){TEXTE.leave()}else if(t.style.display==='flex'){t.style.display='none'}else if(view!=='home'){s.style.display='none';home()}else App.exitApp()})}catch(e){}
-applyLang();home();VOIX.loadVoices().then(v=>{if(view==='settings')settings()});
+if(t.style.display==='flex'){t.style.display='none'}else if(cur>=0||hT.textContent==='البحث'){s.style.display='none';home()}else App.exitApp()})}catch(e){}
+home();
 </script>
-<script src="texte.js"></script>
 </body>
 </html>

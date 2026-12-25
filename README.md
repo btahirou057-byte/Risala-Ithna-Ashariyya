@@ -44,9 +44,4 @@ L'application de lecture se trouve dans `www/` (Capacitor). À chaque modificati
 
 **Télécharger l'APK :** onglet **Releases** → **Application Android (dernière version)** → `Risala-Ithna-Ashariyya.apk`.
 
-Fonctions : liste des chapitres, texte vocalisé de droite à gauche, sharh et sens en français, recherche (sans tenir compte du tashkîl), taille du texte, mode nuit, reprise de la lecture. Le livre fonctionne sans internet.
-
-- 🔊 **Lecture à voix haute** : six voix (homme, femme, vieil homme, vieille femme, garçon, fille), pause et passage suivant. Les voix dépendent du téléphone ; les personnes âgées et les enfants sont imités par la hauteur et la vitesse.
-- 📰 **Mon texte** : collez un article ou une histoire ; lecture avec une voix de présentateur en français ou en arabe, phrase affichée en grand, plein écran pour filmer. Une ligne « Femme : … » ou « Vieux : … » change de voix. Rien n’est téléchargé.
-- 🎬 **Documentaires** : liens vers des sites officiels.
-- ⚙ **Langue** de l'application : français, arabe, anglais.
+Fonctions : liste des chapitres, texte vocalisé de droite à gauche, sharh et sens en français, recherche (sans tenir compte du tashkîl), taille du texte, mode nuit, reprise de la lecture, fonctionne sans internet.
