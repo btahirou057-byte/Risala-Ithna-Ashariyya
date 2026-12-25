@@ -1,6 +1,6 @@
 # Lecteur d'histoires
 
-Application Android en français qui lit une histoire à voix haute avec la synthèse vocale d'Android.
+Application Android (français, arabe, anglais) qui lit une histoire à voix haute avec la synthèse vocale d'Android.
 
 ## Utilisation
 

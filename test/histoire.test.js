@@ -26,3 +26,9 @@ test('les longues lignes sont coupées sans perdre de texte', () => {
   assert.ok(p.length > 1 && p.every((m) => m.length <= 3000));
   assert.strictEqual(p.join(' '), long);
 });
+
+test('les noms arabes et anglais sont reconnus, même avec le tashkil', () => {
+  const r = analyser('الرَّاوِي: كان\nالشيخ: البحر\nالمرأة : كن حذرا\nالطفل: هل\nOld man: Hello\nChild: Hi');
+  assert.deepStrictEqual(r.map((l) => l.nom), ['Narrateur', 'Vieux', 'Femme', 'Enfant', 'Vieux', 'Enfant']);
+  assert.strictEqual(r[0].texte, 'كان');
+});

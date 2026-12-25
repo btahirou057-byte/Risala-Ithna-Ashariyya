@@ -3,6 +3,7 @@
   const tts = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech;
   const $ = (id) => document.getElementById(id);
 
+  let T = window.Langues[lire('langue')] || window.Langues.fr;
   let etat = 'arret';   // 'arret' | 'lecture' | 'pause'
   let lignes = [];
   let ligne = 0;
@@ -11,6 +12,7 @@
 
   $('histoire').value = lire('histoire') || '';
   $('vitesse').value = lire('vitesse') || '1';
+  appliquerLangue();
   afficherVitesse();
 
   function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
@@ -20,6 +22,15 @@
     $('valeur').textContent = '×' + Number($('vitesse').value).toFixed(1).replace('.', ',');
   }
 
+  function appliquerLangue() {
+    const code = Object.keys(window.Langues).find((c) => window.Langues[c] === T);
+    $('langue').value = code;
+    document.documentElement.lang = code;
+    document.documentElement.dir = T.sens;
+    document.querySelectorAll('[data-texte]').forEach((el) => { el.textContent = T[el.dataset.texte]; });
+    $('histoire').placeholder = T.modele;
+  }
+
   function dire(message) {
     $('message').textContent = message || '';
     $('message').hidden = !message;
@@ -27,11 +38,11 @@
 
   function parler(texte, voix) {
     const rate = voix.vitesse * Number($('vitesse').value);
-    if (tts) return tts.speak({ text: texte, lang: 'fr-FR', rate, pitch: voix.hauteur, volume: 1.0 });
+    if (tts) return tts.speak({ text: texte, lang: T.voix, rate, pitch: voix.hauteur, volume: 1.0 });
     // Hors Android (essai dans un navigateur)
     return new Promise((resolve, reject) => {
       const u = new SpeechSynthesisUtterance(texte);
-      u.lang = 'fr-FR'; u.rate = rate; u.pitch = voix.hauteur;
+      u.lang = T.voix; u.rate = rate; u.pitch = voix.hauteur;
       u.onend = resolve; u.onerror = reject;
       speechSynthesis.speak(u);
     });
@@ -53,7 +64,7 @@
 
   function boutons() {
     $('lire').disabled = etat === 'lecture';
-    $('lire').querySelector('span').textContent = etat === 'pause' ? 'Reprendre' : 'Lire';
+    $('lire').querySelector('span').textContent = etat === 'pause' ? T.reprendre : T.lire;
     $('pause').disabled = etat !== 'lecture';
     $('arreter').disabled = etat === 'arret';
   }
@@ -71,8 +82,11 @@
       const div = document.createElement('div');
       div.className = 'ligne';
       const nom = document.createElement('b');
-      nom.textContent = l.nom;
-      div.append(nom, l.texte);
+      nom.textContent = T.noms[l.nom];
+      const phrase = document.createElement('div');
+      phrase.dir = 'auto';
+      phrase.textContent = l.texte;
+      div.append(nom, phrase);
       div.onclick = () => commencer(i);   // toucher une ligne : lire à partir d'ici
       $('lecture').append(div);
     });
@@ -97,7 +111,7 @@
           if (monTour !== tour) return;
           etat = 'pause';
           boutons();
-          dire('La lecture a échoué. Vérifiez qu’une voix française est installée : Réglages Android, puis « Synthèse vocale ».');
+          dire(T.echec);
           return;
         }
         if (monTour !== tour) return;
@@ -121,7 +135,7 @@
   $('lire').onclick = () => {
     if (etat === 'pause') return commencer();
     preparer();
-    if (!lignes.length) return dire('Collez d’abord une histoire.');
+    if (!lignes.length) return dire(T.vide);
     montrerLecture(true);
     commencer(0);
   };
@@ -134,10 +148,18 @@
   };
 
   $('arreter').onclick = arreter;
+  $('langue').onchange = () => {
+    arreter();
+    T = window.Langues[$('langue').value];
+    garder('langue', $('langue').value);
+    dire('');
+    appliquerLangue();
+    boutons();
+  };
   $('exemple').onclick = () => {
     const zone = $('histoire');
     // Ne jamais effacer une histoire sans demander.
-    if (zone.value.trim() && !confirm('Remplacer votre histoire par l’exemple ?')) return;
+    if (zone.value.trim() && !confirm(T.remplacer)) return;
     zone.value = zone.placeholder;
     zone.oninput();
   };
