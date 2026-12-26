@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude/clever-ritchie-c7cwxm]
   workflow_dispatch:
 
 permissions:
@@ -14,15 +14,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Générer le texte de l'application
-        run: |
-          pip install markdown
-          python3 tools/build_data.py
-
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -31,6 +22,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+
+      - name: Tests
+        run: node --test
 
       - name: Installer Capacitor
         run: npm install
@@ -47,18 +41,18 @@ jobs:
           ./gradlew assembleDebug
 
       - name: Renommer l'APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Risala-Ithna-Ashariyya.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Lecteur-histoires.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Risala-Ithna-Ashariyya-apk
-          path: Risala-Ithna-Ashariyya.apk
+          name: Lecteur-histoires-apk
+          path: Lecteur-histoires.apk
 
       - name: Publier dans Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: apk-latest
-          name: Application Android (dernière version)
-          body: "APK de lecture de الرسالة الاثنا عشرية — à installer sur Android."
-          files: Risala-Ithna-Ashariyya.apk
-          make_latest: true
+          tag_name: histoires-latest
+          target_commitish: ${{ github.sha }}
+          name: Lecteur d'histoires (dernière version)
+          body: "APK Android — à télécharger et installer sur le téléphone."
+          files: Lecteur-histoires.apk
