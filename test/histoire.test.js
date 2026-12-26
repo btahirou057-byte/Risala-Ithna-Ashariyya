@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { analyser, morceaux, VOIX } = require('../www/histoire.js');
+const { analyser, morceaux, VOIX, genreVoix, choisirVoix } = require('../www/histoire.js');
 
 test('le nom du personnage n’est pas dans le texte lu', () => {
   const r = analyser('Narrateur : Il était une fois.\r\n\nvieux: Bonjour\nFEMME - Viens !\n**Enfant :** Oui : moi');
@@ -16,8 +16,8 @@ test('une ligne sans nom est lue par le narrateur, en entier', () => {
   assert.deepStrictEqual(analyser('Enfant, il aimait la mer.'), [{ nom: 'Narrateur', texte: 'Enfant, il aimait la mer.' }]);
 });
 
-test('les quatre voix sont différentes', () => {
-  assert.strictEqual(new Set(Object.values(VOIX).map((v) => v.hauteur + '/' + v.vitesse)).size, 4);
+test('les cinq voix sont différentes', () => {
+  assert.strictEqual(new Set(Object.values(VOIX).map((v) => v.hauteur + '/' + v.vitesse)).size, 5);
 });
 
 test('les longues lignes sont coupées sans perdre de texte', () => {
@@ -31,4 +31,42 @@ test('les noms arabes et anglais sont reconnus, même avec le tashkil', () => {
   const r = analyser('الرَّاوِي: كان\nالشيخ: البحر\nالمرأة : كن حذرا\nالطفل: هل\nOld man: Hello\nChild: Hi');
   assert.deepStrictEqual(r.map((l) => l.nom), ['Narrateur', 'Vieux', 'Femme', 'Enfant', 'Vieux', 'Enfant']);
   assert.strictEqual(r[0].texte, 'كان');
+});
+
+// Liste dans l'ordre que donne Android : les voix « language » d'abord, sans homme ni femme connu.
+const voix = (noms) => noms.map((n, indice) => ({
+  voiceURI: n, indice, lang: n.slice(0, 2).toLowerCase() + '-' + n.slice(3, 5).toUpperCase(), localService: !n.endsWith('network'),
+}));
+const FR = voix(['fr-CA-language', 'fr-FR-language', 'fr-ca-x-caa-local', 'fr-ca-x-cab-local', 'fr-fr-x-fra-local', 'fr-fr-x-fra-network',
+  'fr-fr-x-frb-local', 'fr-fr-x-frb-network', 'fr-fr-x-frc-local', 'fr-fr-x-frd-local', 'fr-fr-x-vlf-local']);
+
+test('chaque personnage reçoit une voix du bon genre, de France, et différente', () => {
+  const choix = Object.keys(VOIX).map((role) => [role, choisirVoix(FR, role, 'fr-FR')]);
+  for (const [role, c] of choix) {
+    assert.ok(c.sure);
+    assert.strictEqual(genreVoix(c.voix), VOIX[role].genre, role);
+  }
+  const nom = Object.fromEntries(choix.map(([r, c]) => [r, c.voix.voiceURI]));
+  assert.deepStrictEqual(nom, {
+    Narrateur: 'fr-fr-x-frb-local', Vieux: 'fr-fr-x-frd-local', Homme: 'fr-ca-x-cab-local',
+    Femme: 'fr-fr-x-fra-local', Enfant: 'fr-fr-x-frc-local',
+  });
+});
+
+test('deux hommes de la même histoire n’ont pas la même voix', () => {
+  assert.notStrictEqual(choisirVoix(FR, 'Homme', 'fr-FR', 0).voix, choisirVoix(FR, 'Homme', 'fr-FR', 1).voix);
+});
+
+test('voix inconnues ou absentes : pas d’erreur', () => {
+  const c = choisirVoix(voix(['fr-FR-language']), 'Vieux', 'fr-FR');
+  assert.strictEqual(c.sure, false);
+  assert.strictEqual(c.voix.indice, 0);
+  assert.strictEqual(choisirVoix([], 'Femme', 'fr-FR').voix, undefined);
+});
+
+test('famille et prénoms sont reconnus', () => {
+  const r = analyser('Grand-père : Bonjour\nMaman : Viens\nIbrahim : Je travaille\nMariam: Merci\nPère - Oui\nAttention : le vent');
+  assert.deepStrictEqual(r.map((l) => [l.nom, l.affiche]), [
+    ['Vieux', undefined], ['Femme', undefined], ['Homme', 'Ibrahim'], ['Femme', 'Mariam'], ['Homme', undefined], ['Narrateur', undefined]]);
+  assert.strictEqual(r[5].texte, 'Attention : le vent');
 });
