@@ -11,6 +11,9 @@ Collez une histoire, une réplique par ligne :
     Femme : Sois prudent !
     Enfant : Je peux venir ?
 
+Noms reconnus : Narrateur, Vieux, Homme, Femme, Enfant, la famille (Papa, Maman, Grand-père…) et des prénoms courants.
+L’application donne une voix d’homme ou de femme à chacun ; on peut la changer dans « Choisir les voix ».
+
 Touchez **Lire**. Toucher une ligne fait lire à partir de cette ligne. Après **Pause**, la ligne en cours est relue depuis son début.
 
 ## Construire l'APK

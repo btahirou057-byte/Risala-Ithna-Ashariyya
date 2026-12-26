@@ -1,5 +1,5 @@
 (function () {
-  const { VOIX, analyser, morceaux } = window.Histoire;
+  const { VOIX, analyser, morceaux, genreVoix, choisirVoix } = window.Histoire;
   const tts = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech;
   const $ = (id) => document.getElementById(id);
 
@@ -31,7 +31,11 @@
     document.documentElement.dir = T.sens;
     document.querySelectorAll('[data-texte]').forEach((el) => { el.textContent = T[el.dataset.texte]; });
     $('histoire').placeholder = T.modele;
+    sensTexte();
   }
+
+  // Case vide : sens de la langue choisie, sinon l'exemple arabe a ses points du mauvais côté.
+  function sensTexte() { $('histoire').dir = $('histoire').value ? 'auto' : T.sens; }
 
   // La synthèse met parfois quelques secondes à démarrer : on réessaie.
   async function chargerVoix(essai = 0) {
@@ -53,12 +57,12 @@
       .sort((a, b) => Number(b.localService) - Number(a.localService));
   }
 
-  // La voix choisie pour un personnage, sinon une voix différente par personnage.
-  function voixDe(role) {
-    const dispo = voixDeLaLangue();
-    if (!dispo.length) return undefined;
+  // La voix choisie à la main pour un personnage, sinon une voix d'homme ou de femme selon le personnage.
+  function voixDe(role, rang = 0) {
     const choisie = lire(`voix-${codeLangue()}-${role}`);
-    return dispo.find((v) => v.voiceURI === choisie) || dispo[Object.keys(VOIX).indexOf(role) % dispo.length];
+    const manuelle = voixDeLaLangue().find((v) => v.voiceURI === choisie);
+    if (manuelle) return { voix: manuelle, sure: genreVoix(manuelle) === VOIX[role].genre };
+    return choisirVoix(voixTel, role, T.voix, rang);
   }
 
   function afficherVoix() {
@@ -71,8 +75,8 @@
       const nom = document.createElement('label');
       nom.textContent = T.noms[role];
       const choix = document.createElement('select');
-      dispo.forEach((v, i) => choix.add(new Option(T.voixNo + (i + 1) + (v.localService ? '' : T.internet), v.voiceURI)));
-      if (dispo.length) choix.value = voixDe(role).voiceURI;
+      dispo.forEach((v, i) => choix.add(new Option(T.voixNo + (i + 1) + (T[genreVoix(v)] || '') + (v.localService ? '' : T.internet), v.voiceURI)));
+      if (dispo.length) choix.value = voixDe(role).voix.voiceURI;
       choix.onchange = () => { garder(`voix-${codeLangue()}-${role}`, choix.value); essayer(role); };
       const ecoute = document.createElement('button');
       ecoute.textContent = '▶\uFE0E';
@@ -88,7 +92,8 @@
     arreter();
     await taire();
     dire('');
-    const exemple = analyser(T.modele).find((l) => l.nom === role);
+    const exemples = analyser(T.modele);
+    const exemple = exemples.find((l) => l.nom === role) || exemples[0];
     const monTour = tour;
     try { await parler(exemple.texte, role); } catch (e) { if (monTour === tour) dire(T.echec); }
   }
@@ -98,13 +103,13 @@
     $('message').hidden = !message;
   }
 
-  function parler(texte, role) {
-    const voix = VOIX[role];
+  function parler(texte, role, rang = 0) {
+    const choix = tts ? voixDe(role, rang) : { sure: false };
+    const voix = choix.sure ? VOIX[role] : VOIX[role].secours;
     const rate = voix.vitesse * Number($('vitesse').value);
     if (tts) {
       const demande = { text: texte, lang: T.voix, rate, pitch: voix.hauteur, volume: 1.0 };
-      const voixChoisie = voixDe(role);
-      if (voixChoisie) demande.voice = voixChoisie.indice;
+      if (choix.voix) demande.voice = choix.voix.indice;
       return tts.speak(demande);
     }
     // Hors Android (essai dans un navigateur)
@@ -145,12 +150,20 @@
 
   function preparer() {
     lignes = analyser($('histoire').value);
+    // Deux personnages du même genre (Ibrahim et Moussa) reçoivent deux voix différentes.
+    const connus = {};
+    for (const l of lignes) {
+      const liste = connus[l.nom] = connus[l.nom] || [];
+      const qui = l.affiche || '';
+      if (!liste.includes(qui)) liste.push(qui);
+      l.rang = liste.indexOf(qui);
+    }
     $('lecture').textContent = '';
     lignes.forEach((l, i) => {
       const div = document.createElement('div');
       div.className = 'ligne';
       const nom = document.createElement('b');
-      nom.textContent = T.noms[l.nom];
+      nom.textContent = l.affiche || T.noms[l.nom];
       const phrase = document.createElement('div');
       phrase.dir = 'auto';
       phrase.textContent = l.texte;
@@ -174,7 +187,7 @@
       const parties = morceaux(lignes[ligne].texte);
       while (morceau < parties.length) {
         try {
-          await parler(parties[morceau], lignes[ligne].nom);
+          await parler(parties[morceau], lignes[ligne].nom, lignes[ligne].rang);
         } catch (e) {
           if (monTour !== tour) return;
           etat = 'pause';
@@ -238,6 +251,6 @@
     zone.oninput();
   };
   $('modifier').onclick = () => { arreter(); dire(''); montrerLecture(false); };
-  $('histoire').oninput = () => { garder('histoire', $('histoire').value); dire(''); };
+  $('histoire').oninput = () => { sensTexte(); garder('histoire', $('histoire').value); dire(''); };
   $('vitesse').oninput = () => { afficherVitesse(); garder('vitesse', $('vitesse').value); };
 })();
