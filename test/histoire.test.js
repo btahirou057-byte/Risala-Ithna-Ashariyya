@@ -70,3 +70,30 @@ test('famille et prénoms sont reconnus', () => {
     ['Vieux', undefined], ['Femme', undefined], ['Homme', 'Ibrahim'], ['Femme', 'Mariam'], ['Homme', undefined], ['Narrateur', undefined]]);
   assert.strictEqual(r[5].texte, 'Attention : le vent');
 });
+
+test('film : les indications sont montrées sans être lues', () => {
+  const r = analyser('Scène 1 : le marché\nIbrahim : (triste) Je pars.\n(Il sort)\nMariam : Reste !', 'film');
+  assert.deepStrictEqual(r, [
+    { nom: 'Narrateur', texte: 'Scène 1 : le marché', muet: true },
+    { nom: 'Homme', texte: 'Je pars.', affiche: 'Ibrahim' },
+    { nom: 'Narrateur', texte: 'Il sort', muet: true },
+    { nom: 'Femme', texte: 'Reste !', affiche: 'Mariam' },
+  ]);
+});
+
+test('publicité : une seule voix, une phrase par écran, sans les noms', () => {
+  const r = analyser('Enfant : C’est gratuit ? Oui !\nTélécharge MonStore 2.0 maintenant...', 'pub');
+  assert.deepStrictEqual(r.map((l) => l.texte), ['C’est gratuit ?', 'Oui !', 'Télécharge MonStore 2.0 maintenant...']);
+  assert.ok(r.every((l) => l.nom === 'Narrateur' && !l.affiche));
+});
+
+test('les trois langues ont les textes des trois choix', () => {
+  global.window = {};
+  require('../www/langues.js');
+  for (const [code, T] of Object.entries(global.window.Langues)) {
+    for (const m of ['histoire', 'film', 'pub']) {
+      for (const cle of ['nom', 'titre', 'aide', 'modele', 'modifier', 'vide', 'remplacer']) assert.ok(T.modes[m][cle], code + m + cle);
+    }
+    assert.deepStrictEqual(analyser(T.modes.film.modele, 'film').map((l) => l.muet ? '-' : l.nom), ['-', 'Homme', 'Femme', '-', 'Homme'], code);
+  }
+});

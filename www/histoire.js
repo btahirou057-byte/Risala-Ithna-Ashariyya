@@ -64,11 +64,19 @@
   // Signes arabes à ignorer dans le nom : voyelles (tashkil), allongement, marques de sens.
   const SIGNES = /[\u064B-\u065F\u0670\u0640\u200E\u200F]/g;
 
-  function analyser(texte) {
+  // Film : « (Il entre) », « [Musique] » et « Scène 2 : le marché » sont montrés, pas lus.
+  const INDICATION = /^(?:\([^)]*\)|\[[^\]]*\]|(?:scène|scene|acte|act|المشهد|مشهد)(?=[\s:\d]|$).*)$/i;
+
+  // mode : 'histoire' | 'film' | 'pub'
+  function analyser(texte, mode = 'histoire') {
     const lignes = [];
     for (const brute of texte.split(/\r?\n/)) {
       let reste = brute.trim();
       if (!reste) continue;
+      if (mode === 'film' && INDICATION.test(reste)) {
+        lignes.push({ nom: 'Narrateur', texte: reste.replace(/^[([]|[)\]]$/g, '').trim(), muet: true });
+        continue;
+      }
       let nom = 'Narrateur';
       const trouve = reste.match(PREFIXE);
       const ecrit = trouve ? trouve[1].replace(SIGNES, '').replace(/\s+/g, ' ').trim() : '';
@@ -78,7 +86,13 @@
         nom = role;
         reste = reste.slice(trouve[0].length).trim();
       }
+      if (mode === 'film') reste = reste.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
       if (!reste) continue;
+      // Publicité : une seule voix, et une phrase par écran.
+      if (mode === 'pub') {
+        for (const phrase of reste.split(/(?<=[.!?…؟])\s+(?=[^\s.!?…؟])/)) lignes.push({ nom: 'Narrateur', texte: phrase });
+        continue;
+      }
       const l = { nom, texte: reste };
       if (PERSONNES[cle]) l.affiche = ecrit;
       lignes.push(l);

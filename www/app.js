@@ -4,6 +4,7 @@
   const $ = (id) => document.getElementById(id);
 
   let T = window.Langues[lire('langue')] || window.Langues.fr;
+  let mode = ['film', 'pub'].includes(lire('mode')) ? lire('mode') : 'histoire';
   let etat = 'arret';   // 'arret' | 'lecture' | 'pause'
   let lignes = [];
   let ligne = 0;
@@ -11,7 +12,7 @@
   let tour = 0;         // change à chaque pause ou arrêt : les anciennes lectures sont ignorées
   let voixTel = [];     // voix installées sur le téléphone ; « indice » est ce qu'attend le module
 
-  $('histoire').value = lire('histoire') || '';
+  $('histoire').value = lire(cleTexte()) || '';
   $('vitesse').value = lire('vitesse') || '1';
   appliquerLangue();
   afficherVitesse();
@@ -19,6 +20,10 @@
 
   function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
   function garder(cle, valeur) { try { localStorage.setItem(cle, valeur); } catch (e) { /* stockage indisponible */ } }
+
+  // Chaque choix (histoire, film, publicité) garde son propre texte.
+  function cleTexte() { return mode === 'histoire' ? 'histoire' : 'texte-' + mode; }
+  function mots() { return T.modes[mode]; }
 
   function afficherVitesse() {
     $('valeur').textContent = '×' + Number($('vitesse').value).toFixed(1).replace('.', ',');
@@ -30,7 +35,12 @@
     document.documentElement.lang = code;
     document.documentElement.dir = T.sens;
     document.querySelectorAll('[data-texte]').forEach((el) => { el.textContent = T[el.dataset.texte]; });
-    $('histoire').placeholder = T.modele;
+    document.querySelectorAll('[data-mot]').forEach((el) => { el.textContent = mots()[el.dataset.mot]; });
+    document.querySelectorAll('[data-mode]').forEach((el) => {
+      el.textContent = T.modes[el.dataset.mode].nom;
+      el.setAttribute('aria-pressed', String(el.dataset.mode === mode));
+    });
+    $('histoire').placeholder = mots().modele;
     sensTexte();
   }
 
@@ -57,9 +67,12 @@
       .sort((a, b) => Number(b.localService) - Number(a.localService));
   }
 
+  // La publicité a sa propre voix : la changer ne change pas le narrateur des histoires.
+  const cleVoix = (role) => `voix-${codeLangue()}-${mode === 'pub' ? 'pub' : role}`;
+
   // La voix choisie à la main pour un personnage, sinon une voix d'homme ou de femme selon le personnage.
   function voixDe(role, rang = 0) {
-    const choisie = lire(`voix-${codeLangue()}-${role}`);
+    const choisie = lire(cleVoix(role));
     const manuelle = voixDeLaLangue().find((v) => v.voiceURI === choisie);
     if (manuelle) return { voix: manuelle, sure: genreVoix(manuelle) === VOIX[role].genre };
     return choisirVoix(voixTel, role, T.voix, rang);
@@ -69,7 +82,7 @@
     const dispo = voixDeLaLangue();
     $('compte').textContent = T.trouvees + dispo.length;
     $('liste').textContent = '';
-    for (const role of Object.keys(VOIX)) {
+    for (const role of mode === 'pub' ? ['Narrateur'] : Object.keys(VOIX)) {
       const rang = document.createElement('div');
       rang.className = 'role';
       const nom = document.createElement('label');
@@ -77,7 +90,7 @@
       const choix = document.createElement('select');
       dispo.forEach((v, i) => choix.add(new Option(T.voixNo + (i + 1) + (T[genreVoix(v)] || '') + (v.localService ? '' : T.internet), v.voiceURI)));
       if (dispo.length) choix.value = voixDe(role).voix.voiceURI;
-      choix.onchange = () => { garder(`voix-${codeLangue()}-${role}`, choix.value); essayer(role); };
+      choix.onchange = () => { garder(cleVoix(role), choix.value); essayer(role); };
       const ecoute = document.createElement('button');
       ecoute.textContent = '▶\uFE0E';
       ecoute.setAttribute('aria-label', T.lire + ' ' + T.noms[role]);
@@ -92,7 +105,7 @@
     arreter();
     await taire();
     dire('');
-    const exemples = analyser(T.modele);
+    const exemples = analyser(T.modes[mode === 'pub' ? 'pub' : 'histoire'].modele);
     const exemple = exemples.find((l) => l.nom === role) || exemples[0];
     const monTour = tour;
     try { await parler(exemple.texte, role); } catch (e) { if (monTour === tour) dire(T.echec); }
@@ -128,7 +141,25 @@
     return Promise.resolve();
   }
 
+  function attendre(ms) { return new Promise((fini) => setTimeout(fini, ms)); }
+
+  // Film et publicité : montre la phrase en grand, plus petite quand elle est longue.
+  function montrerScene() {
+    const l = lignes[ligne];
+    const scene = $('scene');
+    scene.className = mode + (l.muet ? ' muet' : '');
+    scene.querySelector('b').textContent = mode === 'pub' || l.muet || l.nom === 'Narrateur' ? '' : l.affiche || T.noms[l.nom];
+    const phrase = scene.querySelector('p');
+    phrase.textContent = l.texte;
+    const n = l.texte.length;
+    const taille = n < 40 ? 2.3 : n < 90 ? 1.9 : n < 180 ? 1.5 : n < 350 ? 1.15 : 0.9;
+    phrase.style.setProperty('--taille', (mode === 'film' ? taille * 0.8 : taille) + 'em');
+    void scene.offsetWidth;   // relance l'animation d'entrée
+    scene.classList.add('entre');
+  }
+
   function surligner() {
+    if (mode !== 'histoire') return montrerScene();
     document.querySelectorAll('.ligne').forEach((el, i) => {
       el.classList.toggle('active', i === ligne);
       if (i === ligne) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -140,16 +171,18 @@
     $('lire').querySelector('span').textContent = etat === 'pause' ? T.reprendre : T.lire;
     $('pause').disabled = etat !== 'lecture';
     $('arreter').disabled = etat === 'arret';
+    document.body.classList.toggle('filme', mode !== 'histoire' && etat === 'lecture');
   }
 
   function montrerLecture(oui) {
     $('saisie').hidden = oui;
-    $('lecture').hidden = !oui;
+    $('lecture').hidden = !oui || mode !== 'histoire';
+    $('scene').hidden = !oui || mode === 'histoire';
     $('modifier').hidden = !oui;
   }
 
   function preparer() {
-    lignes = analyser($('histoire').value);
+    lignes = analyser($('histoire').value, mode);
     // Deux personnages du même genre (Ibrahim et Moussa) reçoivent deux voix différentes.
     const connus = {};
     for (const l of lignes) {
@@ -184,6 +217,12 @@
     const monTour = tour;
     while (ligne < lignes.length) {
       surligner();
+      if (lignes[ligne].muet) {
+        await attendre(2500);
+        if (monTour !== tour) return;
+        ligne++;
+        continue;
+      }
       const parties = morceaux(lignes[ligne].texte);
       while (morceau < parties.length) {
         try {
@@ -201,6 +240,10 @@
       morceau = 0;
       ligne++;
     }
+    if (mode !== 'histoire') {   // garde la dernière image un moment avant de remontrer les boutons
+      await attendre(1500);
+      if (monTour !== tour) return;
+    }
     arreter();
   }
 
@@ -216,7 +259,7 @@
   $('lire').onclick = () => {
     if (etat === 'pause') return commencer();
     preparer();
-    if (!lignes.length) return dire(T.vide);
+    if (!lignes.length) return dire(mots().vide);
     montrerLecture(true);
     commencer(0);
   };
@@ -227,6 +270,20 @@
     etat = 'pause';
     boutons();
   };
+
+  $('scene').onclick = () => { if (etat === 'lecture') $('pause').onclick(); };
+  document.querySelectorAll('[data-mode]').forEach((el) => {
+    el.onclick = () => {
+      if (el.dataset.mode === mode) return;
+      arreter();
+      mode = el.dataset.mode;
+      garder('mode', mode);
+      $('histoire').value = lire(cleTexte()) || '';
+      dire('');
+      appliquerLangue();
+      afficherVoix();
+    };
+  });
 
   $('arreter').onclick = arreter;
   $('regler').onclick = () => {
@@ -246,11 +303,11 @@
   $('exemple').onclick = () => {
     const zone = $('histoire');
     // Ne jamais effacer une histoire sans demander.
-    if (zone.value.trim() && !confirm(T.remplacer)) return;
+    if (zone.value.trim() && !confirm(mots().remplacer)) return;
     zone.value = zone.placeholder;
     zone.oninput();
   };
   $('modifier').onclick = () => { arreter(); dire(''); montrerLecture(false); };
-  $('histoire').oninput = () => { sensTexte(); garder('histoire', $('histoire').value); dire(''); };
+  $('histoire').oninput = () => { sensTexte(); garder(cleTexte(), $('histoire').value); dire(''); };
   $('vitesse').oninput = () => { afficherVitesse(); garder('vitesse', $('vitesse').value); };
 })();
